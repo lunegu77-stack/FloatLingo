@@ -20,8 +20,11 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
+      - name: 安装 Android SDK（ubuntu-24.04 镜像不再预装）
+        uses: android-actions/setup-android@v3
+
       - name: 安装 JDK 17（AGP 8.5 要求）
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
