@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 白色圆环 + 星点，模拟“译球” -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,32a22,22 0 1,0 0.001,0z M54,38a16,16 0 1,1 -0.001,0z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,50l2.4,4.8l5.3,0.8l-3.8,3.7l0.9,5.3l-4.8,-2.5l-4.8,2.5l0.9,-5.3l-3.8,-3.7l5.3,-0.8z" />
+</vector>

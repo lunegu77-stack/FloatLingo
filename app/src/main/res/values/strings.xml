@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">浮译</string>
+    <string name="notif_channel_name">悬浮翻译服务</string>
+    <string name="notif_title">浮译运行中</string>
+    <string name="notif_text">悬浮翻译球已就绪，点击进入设置</string>
+    <string name="ball_hint">译</string>
+    <string name="input_hint">输入或长按粘贴要翻译的文本…</string>
+</resources>

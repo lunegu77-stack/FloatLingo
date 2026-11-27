@@ -1,0 +1,42 @@
+# FloatLingo 自动构建：每次推送到 main/master 或手动触发时，
+# 在 GitHub 服务器上编译出 debug APK，供直接下载安装到安卓平板。
+#
+# 说明：本项目未包含 gradlew 脚本与 wrapper jar，
+# 因此这里用 setup-gradle 直接安装 Gradle 8.7 来执行构建。
+
+name: Build Debug APK
+
+on:
+  # 手动触发：仓库 Actions 页面点击 "Run workflow"
+  workflow_dispatch:
+  # 推送代码到以下分支时自动构建
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 JDK 17（AGP 8.5 要求）
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 安装 Gradle 8.7（自带依赖缓存）
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: 编译 Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: 上传 APK 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: FloatLingo-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
