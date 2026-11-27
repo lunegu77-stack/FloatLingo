@@ -54,6 +54,8 @@ import com.floatlingo.app.data.SettingsStore
 import com.floatlingo.app.data.WordBookItem
 import com.floatlingo.app.data.WordBookStore
 import com.floatlingo.app.service.FloatingService
+import com.floatlingo.app.translate.EngineRegistry
+import com.floatlingo.app.translate.TestResult
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -100,6 +102,16 @@ private fun SettingsScreen() {
     var openaiBase by remember { mutableStateOf(store.openaiBaseUrl) }
     var openaiKey by remember { mutableStateOf(store.openaiKey) }
     var openaiModel by remember { mutableStateOf(store.openaiModel) }
+    var glmKey by remember { mutableStateOf(store.glmKey) }
+    var glmModel by remember { mutableStateOf(store.glmModel) }
+
+    var testStatus by remember { mutableStateOf<String?>(null) }
+    var testLoading by remember { mutableStateOf(false) }
+    val availableModels = remember { mutableStateListOf<String>() }
+    LaunchedEffect(engineType) {
+        availableModels.clear()
+        testStatus = null
+    }
 
     val history = remember { mutableStateListOf<HistoryItem>() }
     LaunchedEffect(Unit) {
@@ -117,6 +129,8 @@ private fun SettingsScreen() {
         store.openaiBaseUrl = openaiBase
         store.openaiKey = openaiKey
         store.openaiModel = openaiModel
+        store.glmKey = glmKey
+        store.glmModel = glmModel
     }
 
     fun startService() {
@@ -188,6 +202,9 @@ private fun SettingsScreen() {
         EngineRadio("LLM / OpenAI 兼容接口（可润色·需 Key）", SettingsStore.ENGINE_OPENAI, engineType) {
             engineType = it
         }
+        EngineRadio("智谱 GLM（国内直连·有免费 flash 模型）", SettingsStore.ENGINE_GLM, engineType) {
+            engineType = it
+        }
 
         if (engineType == SettingsStore.ENGINE_DEEPL) {
             LabeledField("DeepL API Key（免费 Key 以 :fx 结尾）", deeplKey) { deeplKey = it }
@@ -196,6 +213,45 @@ private fun SettingsScreen() {
             LabeledField("Base URL", openaiBase) { openaiBase = it }
             LabeledField("API Key", openaiKey) { openaiKey = it }
             LabeledField("模型名（如 gpt-4o-mini）", openaiModel) { openaiModel = it }
+            if (availableModels.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Text("已自动识别的模型", style = MaterialTheme.typography.labelMedium)
+                ModelChips(models = availableModels, selected = openaiModel) { openaiModel = it }
+            }
+        }
+        if (engineType == SettingsStore.ENGINE_GLM) {
+            LabeledField("智谱 GLM API Key", glmKey) { glmKey = it }
+            Spacer(Modifier.height(4.dp))
+            Text("选择模型", style = MaterialTheme.typography.labelMedium)
+            ModelChips(
+                models = SettingsStore.GLM_MODELS + availableModels.filter { it !in SettingsStore.GLM_MODELS },
+                selected = glmModel,
+            ) { glmModel = it }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Button(onClick = {
+            saveEngine()
+            testLoading = true
+            testStatus = null
+            EngineRegistry.create(context, store).test { r ->
+                testLoading = false
+                when (r) {
+                    is TestResult.Success -> {
+                        testStatus = "✓ ${r.message}"
+                        r.models?.let { models ->
+                            if (models.isNotEmpty()) {
+                                availableModels.clear()
+                                availableModels.addAll(models)
+                            }
+                        }
+                    }
+                    is TestResult.Failure -> testStatus = "✗ ${r.message}"
+                }
+            }
+        }) { Text(if (testLoading) "测试中…" else "🔌 测试连接（确认接入）") }
+        testStatus?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall)
         }
 
         HorizontalDivider(Modifier.padding(vertical = 16.dp))
@@ -598,4 +654,21 @@ private fun LabeledField(label: String, value: String, onChange: (String) -> Uni
             .padding(top = 8.dp),
         singleLine = true,
     )
+}
+
+@Composable
+private fun ModelChips(models: List<String>, selected: String, onSelect: (String) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        models.forEach { m ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = selected == m, onClick = { onSelect(m) })
+                Text(m, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
 }

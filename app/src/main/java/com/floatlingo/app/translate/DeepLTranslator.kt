@@ -54,6 +54,38 @@ class DeepLTranslator(private val apiKey: String) : TranslationEngine {
         }.start()
     }
 
+    /** 用 usage 接口验证 Key 有效性 */
+    override fun test(cb: (TestResult) -> Unit) {
+        if (apiKey.isBlank()) {
+            cb(TestResult.Failure("未配置 DeepL API Key，请在设置页填写"))
+            return
+        }
+        val host = if (apiKey.endsWith(":fx")) "https://api-free.deepl.com" else "https://api.deepl.com"
+        val request = Request.Builder()
+            .url("$host/v2/usage")
+            .header("Authorization", "DeepL-Auth-Key $apiKey")
+            .get()
+            .build()
+        Thread {
+            runCatching {
+                client.newCall(request).execute().use { resp ->
+                    val raw = resp.body?.string().orEmpty()
+                    if (!resp.isSuccessful) {
+                        return@runCatching postMain {
+                            cb(TestResult.Failure("DeepL 返回 ${resp.code}：${raw.take(160)}（403 通常是 Key 错误）"))
+                        }
+                    }
+                    val json = JSONObject(raw)
+                    val used = json.optLong("character_count", -1)
+                    val limit = json.optLong("character_limit", -1)
+                    postMain { cb(TestResult.Success(null, "DeepL Key 有效（已用 $used / $limit 字符）")) }
+                }
+            }.onFailure {
+                postMain { cb(TestResult.Failure("网络错误：${it.message}")) }
+            }
+        }.start()
+    }
+
     private fun deepLCode(code: String) = when (code) {
         "zh" -> "ZH"
         "en" -> "EN"

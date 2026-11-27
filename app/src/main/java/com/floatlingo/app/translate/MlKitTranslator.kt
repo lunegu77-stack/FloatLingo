@@ -15,6 +15,31 @@ class MlKitTranslator(private val context: Context) : TranslationEngine {
 
     override val displayName = "ML Kit 离线翻译"
 
+    /** 用一次真实的小翻译验证 GMS / 离线模型是否就绪 */
+    override fun test(cb: (TestResult) -> Unit) {
+        val options = TranslatorOptions.Builder()
+            .setSourceLanguage(TranslateLanguage.ENGLISH)
+            .setTargetLanguage(TranslateLanguage.CHINESE)
+            .build()
+        val translator = Translation.getClient(options)
+        translator.downloadModelIfNeeded()
+            .addOnSuccessListener {
+                translator.translate("hello")
+                    .addOnSuccessListener {
+                        translator.close()
+                        cb(TestResult.Success(null, "ML Kit 可用（离线模型已就绪）"))
+                    }
+                    .addOnFailureListener {
+                        translator.close()
+                        cb(TestResult.Failure("翻译不可用：${it.message}（无 Google 服务的设备请改用 GLM / DeepL）"))
+                    }
+            }
+            .addOnFailureListener {
+                translator.close()
+                cb(TestResult.Failure("模型下载失败：${it.message}"))
+            }
+    }
+
     override fun translate(text: String, src: String, tgt: String, cb: (TranslateResult) -> Unit) {
         if (src == "auto") {
             val identifier = LanguageIdentification.getClient(

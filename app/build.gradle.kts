@@ -53,4 +53,6 @@ dependencies {
     // ML Kit 离线 OCR 翻译 + 语言识别（Phase 1 用翻译，Phase 2 复用同一套识别框架）
     implementation("com.google.mlkit:translate:17.0.2")
     implementation("com.google.mlkit:language-id:17.0.4")
+    // 圈屏 OCR：中文识别器（对英文/混排同样有效）
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
 }

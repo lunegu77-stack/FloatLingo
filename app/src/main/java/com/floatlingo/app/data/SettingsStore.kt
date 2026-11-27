@@ -49,10 +49,28 @@ class SettingsStore(context: Context) {
         get() = sp.getString(KEY_OPENAI_MODEL, "gpt-4o-mini") ?: "gpt-4o-mini"
         set(v) = sp.edit().putString(KEY_OPENAI_MODEL, v).apply()
 
+    var glmKey: String
+        get() = sp.getString(KEY_GLM_KEY, "") ?: ""
+        set(v) = sp.edit().putString(KEY_GLM_KEY, v).apply()
+
+    var glmModel: String
+        get() = sp.getString(KEY_GLM_MODEL, "glm-4-flash") ?: "glm-4-flash"
+        set(v) = sp.edit().putString(KEY_GLM_MODEL, v).apply()
+
+    /** 翻译卡片尺寸（dp），拖拽右下角缩放后持久化 */
+    var cardWidthDp: Int
+        get() = sp.getInt(KEY_CARD_W, 480)
+        set(v) = sp.edit().putInt(KEY_CARD_W, v).apply()
+
+    var cardHeightDp: Int
+        get() = sp.getInt(KEY_CARD_H, 320)
+        set(v) = sp.edit().putInt(KEY_CARD_H, v).apply()
+
     companion object {
         const val ENGINE_MLKIT = "mlkit"
         const val ENGINE_DEEPL = "deepl"
         const val ENGINE_OPENAI = "openai"
+        const val ENGINE_GLM = "glm"
 
         const val SIDE_LEFT = "left"
         const val SIDE_RIGHT = "right"
@@ -72,6 +90,16 @@ class SettingsStore(context: Context) {
             "ru" to "俄语",
         )
 
+        /** GLM 内置模型预设 */
+        val GLM_MODELS: List<String> = listOf(
+            "glm-4-flash",
+            "glm-4-flash-250414",
+            "glm-4.5-flash",
+            "glm-4.5-air",
+            "glm-4.5",
+            "glm-4.6",
+        )
+
         private const val KEY_ENGINE = "engine_type"
         private const val KEY_BALL_SIZE = "ball_size_dp"
         private const val KEY_BALL_SIDE = "ball_side"
@@ -81,5 +109,9 @@ class SettingsStore(context: Context) {
         private const val KEY_OPENAI_BASE = "openai_base_url"
         private const val KEY_OPENAI_KEY = "openai_key"
         private const val KEY_OPENAI_MODEL = "openai_model"
+        private const val KEY_GLM_KEY = "glm_key"
+        private const val KEY_GLM_MODEL = "glm_model"
+        private const val KEY_CARD_W = "card_width_dp"
+        private const val KEY_CARD_H = "card_height_dp"
     }
 }

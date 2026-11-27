@@ -1,49 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="320dp"
-    android:layout_height="wrap_content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
     android:background="@drawable/bg_card"
     android:orientation="vertical"
-    android:padding="14dp">
-
-    <TextView
-        android:id="@+id/tv_engine"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textColor="#88666666"
-        android:textSize="11sp"
-        android:text="浮译" />
-
-    <TextView
-        android:id="@+id/tv_source"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:ellipsize="end"
-        android:maxLines="4"
-        android:textColor="#EE222222"
-        android:textSize="13sp" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
-        android:background="#22000000" />
-
-    <TextView
-        android:id="@+id/tv_translated"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="#EE111111"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+    android:padding="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="end"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_engine"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#88666666"
+            android:textSize="11sp"
+            android:text="浮译" />
+
+        <Button
+            android:id="@+id/btn_close"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@android:color/transparent"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="×"
+            android:textColor="#99666666"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/scroll_content"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:scrollbars="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_source"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#EE222222"
+                android:textSize="13sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:background="#22000000" />
+
+            <TextView
+                android:id="@+id/tv_translated"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#EE111111"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <Button
@@ -52,9 +86,35 @@
             android:layout_height="wrap_content"
             android:background="@android:color/transparent"
             android:minWidth="0dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             android:text="★ 收藏"
             android:textColor="@color/brand"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btn_engine"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:minWidth="0dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="⇄ 引擎"
+            android:textColor="@color/brand"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btn_re"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:minWidth="0dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="重译"
+            android:textColor="@color/brand"
+            android:textSize="12sp" />
 
         <Button
             android:id="@+id/btn_copy"
@@ -62,19 +122,25 @@
             android:layout_height="wrap_content"
             android:background="@android:color/transparent"
             android:minWidth="0dp"
-            android:text="复制译文"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="复制"
             android:textColor="@color/brand"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
-        <Button
-            android:id="@+id/btn_close"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:background="@android:color/transparent"
-            android:minWidth="0dp"
-            android:text="收起"
-            android:textColor="#99666666"
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/resize_handle"
+            android:layout_width="44dp"
+            android:layout_height="24dp"
+            android:background="@drawable/bg_handle"
+            android:gravity="center"
+            android:text="⤡"
+            android:textColor="#FFFFFFFF"
             android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>

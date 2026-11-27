@@ -14,14 +14,14 @@ import java.util.concurrent.TimeUnit
  * 用 LLM 做翻译的好处：可自定义术语、润色，长难句质量通常更好。
  */
 class OpenAICompatTranslator(
-    private val baseUrl: String,
-    private val apiKey: String,
-    private val model: String,
+    protected val baseUrl: String,
+    protected val apiKey: String,
+    protected val model: String,
 ) : TranslationEngine {
 
     override val displayName = "LLM ($model)"
 
-    private val client = OkHttpClient.Builder()
+    protected val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
@@ -66,6 +66,43 @@ class OpenAICompatTranslator(
                 }
             }.onFailure {
                 postMain { cb(TranslateResult.Failure("网络错误：${it.message}")) }
+            }
+        }.start()
+    }
+
+    /** 通过 GET /models 验证接入，并自动识别可用模型列表 */
+    override fun test(cb: (TestResult) -> Unit) {
+        if (apiKey.isBlank()) {
+            cb(TestResult.Failure("未配置 API Key，请在设置页填写"))
+            return
+        }
+        val request = Request.Builder()
+            .url("$baseUrl/models")
+            .header("Authorization", "Bearer $apiKey")
+            .get()
+            .build()
+        Thread {
+            runCatching {
+                client.newCall(request).execute().use { resp ->
+                    val raw = resp.body?.string().orEmpty()
+                    if (!resp.isSuccessful) {
+                        return@runCatching postMain {
+                            cb(TestResult.Failure("接口返回 ${resp.code}：${raw.take(160)}（401 通常是 Key 错误，404 可能是不支持 /models 的中转站）"))
+                        }
+                    }
+                    val models = mutableListOf<String>()
+                    runCatching {
+                        val arr = JSONObject(raw).optJSONArray("data")
+                        arr?.let {
+                            for (i in 0 until it.length()) {
+                                models.add(it.getJSONObject(i).optString("id"))
+                            }
+                        }
+                    }
+                    postMain { cb(TestResult.Success(models.sorted(), "接入成功：自动识别到 ${models.size} 个模型")) }
+                }
+            }.onFailure {
+                postMain { cb(TestResult.Failure("网络错误：${it.message}")) }
             }
         }.start()
     }

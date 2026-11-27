@@ -8,9 +8,18 @@ sealed class TranslateResult {
     data class Failure(val message: String) : TranslateResult()
 }
 
+sealed class TestResult {
+    /** models 非空表示该网关支持模型列表自动识别 */
+    data class Success(val models: List<String>?, val message: String) : TestResult()
+    data class Failure(val message: String) : TestResult()
+}
+
 interface TranslationEngine {
     /** 引擎显示名，用于结果卡片与历史记录 */
     val displayName: String
+
+    /** 测试接入（设置页「测试连接」按钮）：验证 Key / 网络 / 模型可用性，回调在主线程 */
+    fun test(cb: (TestResult) -> Unit)
 
     /**
      * 异步翻译。约定：回调始终在主线程执行。

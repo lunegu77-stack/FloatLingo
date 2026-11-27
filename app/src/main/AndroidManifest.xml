@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
@@ -43,14 +44,22 @@
             </intent-filter>
         </activity>
 
-        <!-- 悬浮球前台服务（Android 14+ 需要 specialUse 类型声明） -->
+        <!-- 悬浮球前台服务（Android 14+ 需要声明类型；圈屏 OCR 需要 mediaProjection） -->
         <service
             android:name=".service.FloatingService"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="specialUse|mediaProjection">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="floating_translation_ball" />
         </service>
+
+        <!-- 透明页：申请屏幕录制授权（圈屏 OCR 入口） -->
+        <activity
+            android:name=".CaptureConsentActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@style/Theme.FloatLingo.Translucent" />
     </application>
 </manifest>

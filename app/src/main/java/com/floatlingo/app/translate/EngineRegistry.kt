@@ -14,6 +14,7 @@ object EngineRegistry {
                 settings.openaiKey,
                 settings.openaiModel,
             )
+            SettingsStore.ENGINE_GLM -> GlmTranslator(settings.glmKey, settings.glmModel)
             else -> MlKitTranslator(context.applicationContext)
         }
 }
