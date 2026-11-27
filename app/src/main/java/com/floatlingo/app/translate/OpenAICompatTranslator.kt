@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
  * OpenAI 兼容接口翻译（OpenAI / 各类中转 / 本地 Ollama 均可用）。
  * 用 LLM 做翻译的好处：可自定义术语、润色，长难句质量通常更好。
  */
-class OpenAICompatTranslator(
+open class OpenAICompatTranslator(
     protected val baseUrl: String,
     protected val apiKey: String,
     protected val model: String,

@@ -711,6 +711,18 @@ class FloatingService : Service() {
     }
 }
 
+/** 将 MediaProjection 输出的 Image（RGBA_8888，带行填充）转为 Bitmap */
+private fun Image.toBitmap(): Bitmap {
+    val plane = planes[0]
+    val buffer = plane.buffer
+    val pixelStride = plane.pixelStride
+    val rowStride = plane.rowStride
+    val rowPadding = rowStride - pixelStride * width
+    val bmp = Bitmap.createBitmap(width + rowPadding / pixelStride, height, Bitmap.Config.ARGB_8888)
+    bmp.copyPixelsFromBuffer(buffer)
+    return if (rowPadding == 0) bmp else Bitmap.createBitmap(bmp, 0, 0, width, height)
+}
+
 /** 全屏半透明选区视图：拖动画框，轻点取消 */
 private class SelectorView(
     context: android.content.Context,
