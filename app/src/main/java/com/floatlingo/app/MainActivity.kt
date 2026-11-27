@@ -104,6 +104,9 @@ private fun SettingsScreen() {
     var openaiModel by remember { mutableStateOf(store.openaiModel) }
     var glmKey by remember { mutableStateOf(store.glmKey) }
     var glmModel by remember { mutableStateOf(store.glmModel) }
+    var glmPlan by remember { mutableStateOf(store.glmPlan) }
+    var deepseekKey by remember { mutableStateOf(store.deepseekKey) }
+    var deepseekModel by remember { mutableStateOf(store.deepseekModel) }
 
     var testStatus by remember { mutableStateOf<String?>(null) }
     var testLoading by remember { mutableStateOf(false) }
@@ -131,6 +134,9 @@ private fun SettingsScreen() {
         store.openaiModel = openaiModel
         store.glmKey = glmKey
         store.glmModel = glmModel
+        store.glmPlan = glmPlan
+        store.deepseekKey = deepseekKey
+        store.deepseekModel = deepseekModel
     }
 
     fun startService() {
@@ -205,6 +211,9 @@ private fun SettingsScreen() {
         EngineRadio("智谱 GLM（国内直连·有免费 flash 模型）", SettingsStore.ENGINE_GLM, engineType) {
             engineType = it
         }
+        EngineRadio("DeepSeek（国内直连·chat / reasoner）", SettingsStore.ENGINE_DEEPSEEK, engineType) {
+            engineType = it
+        }
 
         if (engineType == SettingsStore.ENGINE_DEEPL) {
             LabeledField("DeepL API Key（免费 Key 以 :fx 结尾）", deeplKey) { deeplKey = it }
@@ -216,17 +225,51 @@ private fun SettingsScreen() {
             if (availableModels.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 Text("已自动识别的模型", style = MaterialTheme.typography.labelMedium)
-                ModelChips(models = availableModels, selected = openaiModel) { openaiModel = it }
+                ModelChips(
+                    models = availableModels,
+                    selected = openaiModel,
+                    onSelect = { openaiModel = it; store.openaiModel = it },
+                )
             }
         }
         if (engineType == SettingsStore.ENGINE_GLM) {
             LabeledField("智谱 GLM API Key", glmKey) { glmKey = it }
             Spacer(Modifier.height(4.dp))
+            Text(
+                "接入方式（订阅了 Coding Plan 请选 Coding Plan，否则会被官方判定 Key 无效/过期）",
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                listOf("standard" to "标准 API", "coding" to "Coding Plan").forEach { (code, label) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = glmPlan == code,
+                            onClick = {
+                                glmPlan = code
+                                store.glmPlan = code
+                                testStatus = null
+                            },
+                        )
+                        Text(label, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
             Text("选择模型", style = MaterialTheme.typography.labelMedium)
             ModelChips(
                 models = SettingsStore.GLM_MODELS + availableModels.filter { it !in SettingsStore.GLM_MODELS },
                 selected = glmModel,
-            ) { glmModel = it }
+                onSelect = { glmModel = it; store.glmModel = it },
+            )
+        }
+        if (engineType == SettingsStore.ENGINE_DEEPSEEK) {
+            LabeledField("DeepSeek API Key", deepseekKey) { deepseekKey = it }
+            Spacer(Modifier.height(4.dp))
+            Text("选择模型", style = MaterialTheme.typography.labelMedium)
+            ModelChips(
+                models = SettingsStore.DEEPSEEK_MODELS + availableModels.filter { it !in SettingsStore.DEEPSEEK_MODELS },
+                selected = deepseekModel,
+                onSelect = { deepseekModel = it; store.deepseekModel = it },
+            )
         }
 
         Spacer(Modifier.height(8.dp))
@@ -288,7 +331,7 @@ private fun SettingsScreen() {
         Spacer(Modifier.height(8.dp))
         Button(onClick = {
             saveEngine()
-            Toast.makeText(context, "已保存，重启悬浮球生效", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "已保存（引擎 / 语言设置即时生效）", Toast.LENGTH_SHORT).show()
         }) { Text("保存设置") }
 
         HorizontalDivider(Modifier.padding(vertical = 16.dp))

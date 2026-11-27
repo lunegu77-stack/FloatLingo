@@ -42,6 +42,7 @@ import com.floatlingo.app.data.HistoryStore
 import com.floatlingo.app.data.SettingsStore
 import com.floatlingo.app.data.WordBookStore
 import com.floatlingo.app.translate.DeepLTranslator
+import com.floatlingo.app.translate.DeepSeekTranslator
 import com.floatlingo.app.translate.GlmTranslator
 import com.floatlingo.app.translate.MlKitTranslator
 import com.floatlingo.app.translate.OpenAICompatTranslator
@@ -110,7 +111,15 @@ class FloatingService : Service() {
                     mainHandler.post { translateAndShowCard(text) }
                 }
             }
-            ACTION_START_CAPTURE -> startConsentActivity()
+            ACTION_START_CAPTURE -> {
+                if (mediaProjection != null) {
+                    // 已有授权会话：直接复用，不再弹系统授权框
+                    startForegroundTyped(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+                    setupCaptureSession()
+                } else {
+                    startConsentActivity()
+                }
+            }
             ACTION_CAPTURE_CONSENT -> {
                 val code = intent.getIntExtra(EXTRA_RESULT_CODE, Int.MIN_VALUE)
                 val data = if (Build.VERSION.SDK_INT >= 33) {
@@ -127,7 +136,7 @@ class FloatingService : Service() {
     }
 
     override fun onDestroy() {
-        cleanupCapture()
+        cleanupCapture(clearProjection = true)
         removeView(ballView)
         removeView(menuView)
         removeView(inputView)
@@ -227,17 +236,33 @@ class FloatingService : Service() {
     private fun beginCapture(resultCode: Int, data: Intent) {
         // Android 14 要求：携带 mediaProjection 类型的前台服务必须先于 getMediaProjection 启动
         startForegroundTyped(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-        val metrics = screenMetrics()
         val mpManager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         runCatching {
             mediaProjection = mpManager.getMediaProjection(resultCode, data)?.also { proj ->
                 proj.registerCallback(object : MediaProjection.Callback() {
                     override fun onStop() {
-                        mainHandler.post { cleanupCapture() }
+                        mainHandler.post {
+                            cleanupCapture(clearProjection = true)
+                            Toast.makeText(
+                                this@FloatingService,
+                                "屏幕投屏已停止，下次框选将重新申请授权",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
                     }
                 }, mainHandler)
             } ?: error("系统返回空投影")
+            setupCaptureSession()
+        }.onFailure {
+            Toast.makeText(this, "启动屏幕捕获失败：${it.message}", Toast.LENGTH_LONG).show()
+            cleanupCapture()
+        }
+    }
 
+    /** 用现有投影（或刚授权的新投影）重建抓屏通道并进入框选 */
+    private fun setupCaptureSession() {
+        runCatching {
+            val metrics = screenMetrics()
             imageReaderReal = android.media.ImageReader.newInstance(
                 metrics.widthPixels, metrics.heightPixels, PixelFormat.RGBA_8888, 3
             )
@@ -250,7 +275,7 @@ class FloatingService : Service() {
             showSelector(metrics)
             scheduleCaptureTimeout()
         }.onFailure {
-            Toast.makeText(this, "启动屏幕捕获失败：${it.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "重建屏幕捕获失败：${it.message}", Toast.LENGTH_LONG).show()
             cleanupCapture()
         }
     }
@@ -274,6 +299,10 @@ class FloatingService : Service() {
     }
 
     private fun confirmCapture(rect: android.graphics.Rect) {
+        // 框选完成立即撤下遮罩，识别在后台进行，屏幕恢复正常
+        removeView(selectorView)
+        selectorView = null
+        selectorParams = null
         val handler = captureHandler ?: return
         handler.post { grabAndProcess(rect) }
     }
@@ -311,7 +340,7 @@ class FloatingService : Service() {
                 full
             }
             mainHandler.post {
-                cleanupCapture()
+                releaseCaptureSurfaces()
                 runOcrTranslate(cropped)
             }
             return
@@ -355,18 +384,28 @@ class FloatingService : Service() {
         cleanupCapture()
     }
 
-    private fun cleanupCapture() {
+    private fun releaseCaptureSurfaces() {
+        runCatching { virtualDisplay?.release() }
+        virtualDisplay = null
+        runCatching { imageReaderReal?.close() }
+        imageReaderReal = null
+    }
+
+    /**
+     * 结束一轮捕获。默认保留投影授权（用户下次框选免授权）；
+     * clearProjection=true 时彻底释放（服务销毁 / 用户在通知栏停止投屏）。
+     */
+    private fun cleanupCapture(clearProjection: Boolean = false) {
         captureTimeout?.let { mainHandler.removeCallbacks(it) }
         captureTimeout = null
         removeView(selectorView)
         selectorView = null
         selectorParams = null
-        runCatching { virtualDisplay?.release() }
-        virtualDisplay = null
-        runCatching { imageReaderReal?.close() }
-        imageReaderReal = null
-        runCatching { mediaProjection?.stop() }
-        mediaProjection = null
+        releaseCaptureSurfaces()
+        if (clearProjection) {
+            runCatching { mediaProjection?.stop() }
+            mediaProjection = null
+        }
     }
 
     // ==================== 输入条 ====================
@@ -409,7 +448,17 @@ class FloatingService : Service() {
 
     private fun availableEngines(): List<TranslationEngine> {
         val list = mutableListOf<TranslationEngine>()
-        if (settings.glmKey.isNotBlank()) list += GlmTranslator(settings.glmKey, settings.glmModel)
+        if (settings.glmKey.isNotBlank()) {
+            val base = if (settings.glmPlan == "coding") {
+                GlmTranslator.GLM_BASE_CODING
+            } else {
+                GlmTranslator.GLM_BASE_STANDARD
+            }
+            list += GlmTranslator(base, settings.glmKey, settings.glmModel)
+        }
+        if (settings.deepseekKey.isNotBlank()) {
+            list += DeepSeekTranslator(settings.deepseekKey, settings.deepseekModel)
+        }
         if (settings.deeplKey.isNotBlank()) list += DeepLTranslator(settings.deeplKey)
         if (settings.openaiKey.isNotBlank()) {
             list += OpenAICompatTranslator(
@@ -417,14 +466,25 @@ class FloatingService : Service() {
             )
         }
         list += MlKitTranslator(applicationContext)
-        return list
+        // 设置页选中的引擎固定排第一，保证「无法更换引擎」不再发生
+        val wanted = settings.engineType
+        return list.sortedByDescending { eng ->
+            when (wanted) {
+                SettingsStore.ENGINE_GLM -> eng is GlmTranslator
+                SettingsStore.ENGINE_DEEPSEEK -> eng is DeepSeekTranslator
+                SettingsStore.ENGINE_DEEPL -> eng is DeepLTranslator
+                SettingsStore.ENGINE_OPENAI -> eng is OpenAICompatTranslator && eng !is GlmTranslator
+                else -> eng is MlKitTranslator
+            }
+        }
     }
 
     private fun translateAndShowCard(text: String) {
         engineCycle = availableEngines()
-        engineCycleIndex = 0
-        currentEngineOverride = null
-        runTranslate(text, engineCycle[0])
+        // 若用户曾在卡片上用「⇄ 引擎」手动选中过引擎，则跨查询保持该选择
+        val idx = currentEngineOverride?.let { o -> engineCycle.indexOfFirst { it === o } } ?: -1
+        engineCycleIndex = if (idx >= 0) idx else 0
+        runTranslate(text, engineCycle[engineCycleIndex])
     }
 
     private fun runTranslate(text: String, engine: TranslationEngine) {

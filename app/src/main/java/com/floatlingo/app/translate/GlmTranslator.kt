@@ -7,12 +7,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * 智谱 GLM 适配：open.bigmodel.cn 的 chat/completions 与 OpenAI 协议兼容，
+ * 智谱 GLM 适配：chat/completions 与 OpenAI 协议兼容，
  * 复用 OpenAICompatTranslator 的翻译逻辑；测试连接在 /models 不可用时
  * 自动退回最小对话调用验证 Key 与模型。
+ * Coding Plan 订阅需传 GLM_BASE_CODING 专用接入点，否则会被官方判定为无效 Key。
  */
-class GlmTranslator(key: String, model: String) :
-    OpenAICompatTranslator(GLM_BASE, key.trim(), model.trim()) {
+class GlmTranslator(baseUrl: String, key: String, model: String) :
+    OpenAICompatTranslator(baseUrl, key.trim(), model.trim()) {
 
     override val displayName = "GLM ($model)"
 
@@ -62,6 +63,7 @@ class GlmTranslator(key: String, model: String) :
     }
 
     companion object {
-        const val GLM_BASE = "https://open.bigmodel.cn/api/paas/v4"
+        const val GLM_BASE_STANDARD = "https://open.bigmodel.cn/api/paas/v4"
+        const val GLM_BASE_CODING = "https://open.bigmodel.cn/api/coding/paas/v4"
     }
 }

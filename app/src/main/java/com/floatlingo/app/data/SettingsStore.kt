@@ -57,6 +57,19 @@ class SettingsStore(context: Context) {
         get() = sp.getString(KEY_GLM_MODEL, "glm-4-flash") ?: "glm-4-flash"
         set(v) = sp.edit().putString(KEY_GLM_MODEL, v).apply()
 
+    /** glm-标准 API / coding-Coding Plan 专用接入点 */
+    var glmPlan: String
+        get() = sp.getString(KEY_GLM_PLAN, "standard") ?: "standard"
+        set(v) = sp.edit().putString(KEY_GLM_PLAN, v).apply()
+
+    var deepseekKey: String
+        get() = sp.getString(KEY_DEEPSEEK_KEY, "") ?: ""
+        set(v) = sp.edit().putString(KEY_DEEPSEEK_KEY, v).apply()
+
+    var deepseekModel: String
+        get() = sp.getString(KEY_DEEPSEEK_MODEL, "deepseek-chat") ?: "deepseek-chat"
+        set(v) = sp.edit().putString(KEY_DEEPSEEK_MODEL, v).apply()
+
     /** 翻译卡片尺寸（dp），拖拽右下角缩放后持久化 */
     var cardWidthDp: Int
         get() = sp.getInt(KEY_CARD_W, 480)
@@ -71,6 +84,7 @@ class SettingsStore(context: Context) {
         const val ENGINE_DEEPL = "deepl"
         const val ENGINE_OPENAI = "openai"
         const val ENGINE_GLM = "glm"
+        const val ENGINE_DEEPSEEK = "deepseek"
 
         const val SIDE_LEFT = "left"
         const val SIDE_RIGHT = "right"
@@ -100,6 +114,12 @@ class SettingsStore(context: Context) {
             "glm-4.6",
         )
 
+        /** DeepSeek 内置模型预设（官方 /models 也会自动识别） */
+        val DEEPSEEK_MODELS: List<String> = listOf(
+            "deepseek-chat",
+            "deepseek-reasoner",
+        )
+
         private const val KEY_ENGINE = "engine_type"
         private const val KEY_BALL_SIZE = "ball_size_dp"
         private const val KEY_BALL_SIDE = "ball_side"
@@ -111,6 +131,9 @@ class SettingsStore(context: Context) {
         private const val KEY_OPENAI_MODEL = "openai_model"
         private const val KEY_GLM_KEY = "glm_key"
         private const val KEY_GLM_MODEL = "glm_model"
+        private const val KEY_GLM_PLAN = "glm_plan"
+        private const val KEY_DEEPSEEK_KEY = "deepseek_key"
+        private const val KEY_DEEPSEEK_MODEL = "deepseek_model"
         private const val KEY_CARD_W = "card_width_dp"
         private const val KEY_CARD_H = "card_height_dp"
     }
