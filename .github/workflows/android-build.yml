@@ -19,6 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: ${{ github.workspace }}/.android-sdk
+      # ubuntu-26.04 镜像自带指向旧路径的 ANDROID_SDK_ROOT，
+      # 与 ANDROID_HOME 不一致会让 AGP 拒绝编译，这里统一指向同一个 SDK
+      ANDROID_SDK_ROOT: ${{ github.workspace }}/.android-sdk
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
