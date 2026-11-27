@@ -115,7 +115,7 @@ class FloatingService : Service() {
             }
             y = metrics.heightPixels / 4
         }
-        attachDragHandler(view, params) { toggleInput() } { openSettings() }
+        attachDragHandler(view, params, onTap = { toggleInput() }, onLongPress = { openSettings() })
         wm.addView(view, params)
         ballView = view
         ballParams = params
@@ -244,7 +244,7 @@ class FloatingService : Service() {
             cardView = null
         }
 
-        attachDragHandler(view, params) { } { openSettings() }
+        attachDragHandler(view, params, onTap = { }, onLongPress = { openSettings() })
         wm.addView(view, params)
         cardView = view
         cardParams = params
@@ -344,7 +344,7 @@ class FloatingService : Service() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_translate)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.notif_title))
             .setContentText(getString(R.string.notif_text))
             .setContentIntent(pi)
