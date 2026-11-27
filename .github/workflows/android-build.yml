@@ -1,33 +1,47 @@
-# FloatLingo 自动构建：每次推送到 main/master 或手动触发时，
+# FloatLingo 自动构建：推送到 main/master 或手动触发时，
 # 在 GitHub 服务器上编译出 debug APK，供直接下载安装到安卓平板。
 #
 # 说明：本项目未包含 gradlew 脚本与 wrapper jar，
-# 因此这里用 setup-gradle 直接安装 Gradle 8.7 来执行构建。
+# 因此用 setup-gradle 安装 Gradle 8.7 执行构建。
+# Android SDK 不预装也不依赖第三方 action：
+# 先装 JDK，再用 Google 官方 cmdline-tools 手动初始化 SDK 并接受许可，
+# AGP 会在编译时自动下载 platform-35 / build-tools 等缺失组件。
 
 name: Build Debug APK
 
 on:
-  # 手动触发：仓库 Actions 页面点击 "Run workflow"
   workflow_dispatch:
-  # 推送代码到以下分支时自动构建
   push:
     branches: [ main, master ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: ${{ github.workspace }}/.android-sdk
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 安装 Android SDK（ubuntu-24.04 镜像不再预装）
-        uses: android-actions/setup-android@v3
-
+      # sdkmanager 需要 Java，必须最先安装
       - name: 安装 JDK 17（AGP 8.5 要求）
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: 初始化 Android SDK（官方 cmdline-tools）
+        run: |
+          set -euxo pipefail
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL -o cmdtools.zip \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
+            "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          rm cmdtools.zip
 
       - name: 安装 Gradle 8.7（自带依赖缓存）
         uses: gradle/actions/setup-gradle@v4
